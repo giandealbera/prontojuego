@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Una Noche en Pronto - Boliche Simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+<div id="app">
+
+    <!-- REGISTRATION MODAL -->
+    <div class="modal-overlay" id="modal-register">
+        <div class="modal-content glass-panel modal-lg">
+            <div class="modal-logo-row">
+                <img src="assets/pronto_logo_icon.png" alt="p!" class="modal-logo-icon">
+                <img src="assets/pronto_logo_text.jpg" alt="pronto!" class="modal-logo-text">
+            </div>
+            <h1 class="neon-title" style="font-size:1.6rem;">CREÁ TU CUENTA</h1>
+            <p class="modal-subtitle">Registrate para jugar <strong>Una Noche en Pronto</strong> 🎉<br>
+            <small style="color:var(--text-muted);">Tus datos quedan guardados para el canje del premio si ganás.</small></p>
+            <form id="register-form" class="register-form" novalidate>
+                <div class="reg-form-grid">
+                    <div class="form-group-reg">
+                        <label for="reg-name">👤 Nombre y Apellido *</label>
+                        <input type="text" id="reg-name" placeholder="Ej: Nico Rodríguez" autocomplete="name" required>
+                    </div>
+                    <div class="form-group-reg">
+                        <label for="reg-phone">📱 WhatsApp / Teléfono *</label>
+                        <input type="tel" id="reg-phone" placeholder="Ej: +54 11 1234-5678" autocomplete="tel" required>
+                    </div>
+                    <div class="form-group-reg">
+                        <label for="reg-email">📧 Email *</label>
+                        <input type="email" id="reg-email" placeholder="tu@email.com" autocomplete="email" required>
+                    </div>
+                    <div class="form-group-reg">
+                        <label for="reg-dni">🪪 DNI / Cédula *</label>
+                        <input type="text" id="reg-dni" placeholder="Ej: 40123456" inputmode="numeric" required>
+                    </div>
+                    <div class="form-group-reg">
+                        <label for="reg-age">🎂 Edad *</label>
+                        <input type="number" id="reg-age" placeholder="Ej: 22" min="18" max="60" required>
+                    </div>
+                    <div class="form-group-reg">
+                        <label for="reg-instagram">📸 Instagram (opcional)</label>
+                        <input type="text" id="reg-instagram" placeholder="@tu_usuario">
+                    </div>
+                </div>
+                <div class="reg-consent">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="reg-consent" required>
+                        <span>Acepto que mis datos sean usados para el canje del premio y comunicaciones del boliche Pronto.</span>
+                    </label>
+                </div>
+                <div id="reg-error-msg" class="reg-error hidden">⚠️ Completá todos los campos obligatorios correctamente.</div>
+                <button type="submit" id="btn-register-submit" class="btn-primary btn-xl">
+                    🚀 CREAR MI CUENTA Y JUGAR
+                </button>
+                <div class="reg-existing">
+                    <span>¿Ya tenés cuenta?</span>
+                    <button type="button" id="btn-login-existing" class="btn-link">Iniciar sesión con mi DNI</button>
+                </div>
+            </form>
+            <div id="login-panel" class="hidden">
+                <p class="modal-subtitle">Ingresá tu DNI para recuperar tu cuenta:</p>
+                <div class="login-row">
+                    <input type="text" id="login-dni-input" placeholder="Tu DNI / Cédula" inputmode="numeric">
+                    <button id="btn-login-go" class="btn-primary">🔓 Entrar</button>
+                </div>
+                <div id="login-error" class="reg-error hidden">❌ DNI no encontrado. ¿Querés registrarte?</div>
+                <button type="button" id="btn-back-register" class="btn-link" style="margin-top:10px;">← Volver al registro</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL MODAL -->
+    <div class="modal-overlay hidden" id="modal-admin">
+        <div class="modal-content glass-panel modal-xl">
+            <button class="modal-close" id="btn-close-admin">✕</button>
+            <div class="admin-header">
+                <div>
+                    <h2>🛡️ Panel Administrador – <span style="color:var(--neon-cyan)">Pronto!</span></h2>
+                    <p class="admin-subtitle" id="admin-stats-line">Cargando usuarios...</p>
+                </div>
+                <div class="admin-actions-row">
+                    <button id="btn-export-csv" class="btn-secondary">📥 Exportar CSV</button>
+                    <button id="btn-clear-db" class="btn-danger">🗑️ Limpiar BD</button>
+                </div>
+            </div>
+            <div class="admin-summary-grid">
+                <div class="admin-stat-card">
+                    <span class="admin-stat-num" id="admin-total-users">0</span>
+                    <span class="admin-stat-label">Usuarios totales</span>
+                </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-num" id="admin-today-users">0</span>
+                    <span class="admin-stat-label">Registrados hoy</span>
+                </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-num" id="admin-total-winners">0</span>
+                    <span class="admin-stat-label">Ganadores con código</span>
+                </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-num" id="admin-vouchers-left">30</span>
+                    <span class="admin-stat-label">Tragos disponibles hoy</span>
+                </div>
+            </div>
+            <div class="admin-table-wrapper">
+                <table class="admin-table" id="admin-users-table">
+                    <thead>
+                        <tr>
+                            <th>#</th><th>Nombre</th><th>DNI</th><th>Teléfono</th>
+                            <th>Email</th><th>Edad</th><th>Instagram</th><th>Registro</th>
+                            <th>Género</th><th>Partidas</th><th>Ganó</th><th>Código</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating admin button -->
+    <button id="btn-open-admin" class="admin-float-btn hidden" title="Panel Admin">🛡️</button>
+
+    <!-- HEADER -->
+    <header class="app-header">
+        <div class="logo-container">
+            <img src="assets/pronto_logo_text.jpg" alt="pronto!" class="header-logo-img">
+            <div class="logo-fallback" id="logo-fallback" style="display:none;">
+                <span class="logo-badge">P!</span>
+                <h1 class="logo-title">PRONTO <span class="logo-sub">NIGHT</span></h1>
+            </div>
+        </div>
+        <div class="header-center-info">
+            <div class="header-clock" id="header-clock">
+                <span class="clock-icon">🕐</span>
+                <span id="time-display">23:00 HS</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button id="btn-sound" class="btn-icon" title="Sonido On/Off">🔊</button>
+            <button id="btn-goals-toggle" class="btn-icon badge-btn" title="Metas">
+                🎯 <span id="goals-count-badge" class="badge">0/6</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN GAME CONTAINER (Tab-based on mobile, 3-column grid on desktop) -->
+    <main class="game-container">
+
+        <!-- TAB PANEL: STATS -->
+        <div class="tab-panel" id="tab-stats">
+            <aside class="side-panel stats-panel">
+                <div class="player-card">
+                    <div class="avatar-frame" id="player-avatar">🕺</div>
+                    <div class="player-meta">
+                        <h3 id="player-name">Jugador</h3>
+                        <span id="player-archetype" class="pill">El Garpa-Rondas</span>
+                    </div>
+                </div>
+                <div class="stats-list">
+                    <div class="stat-item" title="Si llega a 0%, colapsás de cansancio">
+                        <div class="stat-header">
+                            <span>⚡ Energía / Aguante</span>
+                            <span id="val-energy">100%</span>
+                        </div>
+                        <div class="bar-bg"><div id="bar-energy" class="bar-fill energy-bar" style="width:100%;"></div></div>
+                    </div>
+                    <div class="stat-item" title="Mantener en el Punto Justo (35%-70%). Menos de 25% te inhibe; 100% el patovica te echa">
+                        <div class="stat-header">
+                            <span>🍺 Escabio / Alcohol</span>
+                            <span id="val-alcohol">40%</span>
+                        </div>
+                        <div class="bar-bg">
+                            <div class="sweet-spot-marker"></div>
+                            <div id="bar-alcohol" class="bar-fill alcohol-bar" style="width:40%;"></div>
+                        </div>
+                        <span id="alcohol-status" class="stat-subtext">Punto Justo ✨</span>
+                    </div>
+                    <div class="stat-item" title="Al llegar al 80-100% tenés que volar al baño">
+                        <div class="stat-header">
+                            <span>🚾 Vejiga / Mear</span>
+                            <span id="val-bladder">10%</span>
+                        </div>
+                        <div class="bar-bg"><div id="bar-bladder" class="bar-fill bladder-bar" style="width:10%;"></div></div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-header">
+                            <span>💵 Billetera</span>
+                            <span id="val-money">$15.000</span>
+                        </div>
+                    </div>
+                    <div class="stat-item" title="Autoestima y Respeto Propio. Si cae a 0 hacés papelón total">
+                        <div class="stat-header">
+                            <span>✨ Dignidad</span>
+                            <span id="val-dignity">80%</span>
+                        </div>
+                        <div class="bar-bg"><div id="bar-dignity" class="bar-fill dignity-bar" style="width:80%;"></div></div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-header">
+                            <span>😎 Onda / Pista</span>
+                            <span id="val-vibes">50</span>
+                        </div>
+                    </div>
+                    <div class="stat-item female-only-stat hidden" id="stat-aura-box">
+                        <div class="stat-header">
+                            <span>💃 Aura (Magnetismo)</span>
+                            <span id="val-aura">75%</span>
+                        </div>
+                        <div class="bar-bg"><div id="bar-aura" class="bar-fill aura-bar" style="width:75%;"></div></div>
+                    </div>
+                    <div class="stat-item female-only-stat hidden" id="stat-feet-box">
+                        <div class="stat-header">
+                            <span>🦶 Fatiga de Tacos</span>
+                            <span id="val-feet">0%</span>
+                        </div>
+                        <div class="bar-bg"><div id="bar-feet" class="bar-fill feet-bar" style="width:0%;"></div></div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-header">
+                            <span>📱 Batería Celular</span>
+                            <span id="val-battery">90%</span>
+                        </div>
+                        <div class="bar-bg"><div id="bar-battery" class="bar-fill battery-bar" style="width:90%;"></div></div>
+                    </div>
+                    <div class="stat-item crush-item glow-box">
+                        <div class="stat-header">
+                            <span>💘 Conexión con Crush (en VIP)</span>
+                            <span id="val-crush">0%</span>
+                        </div>
+                        <div class="bar-bg"><div id="bar-crush" class="bar-fill crush-bar" style="width:0%;"></div></div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- TAB PANEL: GAME (active by default) -->
+        <div class="tab-panel active" id="tab-game">
+            <section class="main-card-area">
+                <div class="vibe-banner" id="vibe-banner">
+                    <span class="vibe-icon">🎧</span>
+                    <span id="music-vibe-text">EN LA CABINA: DJ Marti Pieli 🌀 — Reggaeton &amp; Trap Latino</span>
+                    <button id="btn-dj-change" class="btn-xs">🔀 Cambiar DJ</button>
+                </div>
+                <div class="dj-lineup-section">
+                    <div class="dj-lineup-title">🎵 LINE UP ESTA NOCHE</div>
+                    <div class="dj-cards-row">
+                        <div class="dj-card" data-dj="marti">
+                            <div class="dj-avatar-art dj-marti">
+                                <div class="dj-hair"></div>
+                                <div class="dj-face"><div class="dj-eyes"><span class="eye eye-l"></span><span class="eye eye-r eye-blue"></span></div></div>
+                            </div>
+                            <div class="dj-card-name">Marti Pieli</div>
+                            <div class="dj-card-genre">🌀 Reggaeton</div>
+                        </div>
+                        <div class="dj-card" data-dj="aciti">
+                            <div class="dj-avatar-art dj-aciti">
+                                <div class="dj-hair"></div>
+                                <div class="dj-face"><div class="dj-eyes"><span class="eye eye-l"></span><span class="eye eye-r"></span></div></div>
+                            </div>
+                            <div class="dj-card-name">Juan Aciti</div>
+                            <div class="dj-card-genre">🎵 Pop</div>
+                        </div>
+                        <div class="dj-card active" data-dj="mati">
+                            <div class="dj-avatar-art dj-mati">
+                                <div class="dj-cresta"></div>
+                                <div class="dj-face"><div class="dj-eyes"><span class="eye eye-l"></span><span class="eye eye-r"></span></div></div>
+                            </div>
+                            <div class="dj-card-name">Mati Blanco</div>
+                            <div class="dj-card-genre">🔥 Cuarteto</div>
+                        </div>
+                        <div class="dj-card" data-dj="juampa">
+                            <div class="dj-avatar-art dj-juampa">
+                                <div class="dj-cap"></div>
+                                <div class="dj-face">
+                                    <div class="dj-eyes"><span class="eye eye-l"></span><span class="eye eye-r"></span></div>
+                                    <div class="dj-beard"></div>
+                                </div>
+                            </div>
+                            <div class="dj-card-name">Juampa Malpiedi</div>
+                            <div class="dj-card-genre">⚡ Cumbia</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="event-card glass-panel" id="event-card">
+                    <div class="card-header">
+                        <span class="card-zone-pill" id="card-zone">📍 LA PREVIA</span>
+                        <span class="card-step-count" id="card-turn">Turno 1 / 15</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-image-emoji" id="card-emoji">🚗</div>
+                        <h2 class="card-title" id="card-title">Comienza la Noche en Pronto</h2>
+                        <p class="card-description" id="card-desc">
+                            Estás con tus amigos preparando la previa. ¡Tu Crush ya está adentro del boliche Pronto en la zona VIP!
+                        </p>
+                    </div>
+                    <div class="card-choices" id="card-choices"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB PANEL: SHOP -->
+        <div class="tab-panel" id="tab-shop">
+            <aside class="side-panel shop-panel">
+                <div class="panel-section">
+                    <h3>🍸 La Barra de Pronto</h3>
+                    <div class="shop-grid">
+                        <button class="shop-btn" data-item="fernet">
+                            <span>🥃 Fernet Branca</span>
+                            <small>$3.500 (+Alcohol, +Coraje)</small>
+                        </button>
+                        <button class="shop-btn" data-item="gin">
+                            <span>🍸 Gin Tonic</span>
+                            <small>$4.000 (+Alcohol, +Onda)</small>
+                        </button>
+                        <button class="shop-btn" data-item="energizante">
+                            <span>⚡ Energizante</span>
+                            <small>$2.500 (+Energía, +Vejiga)</small>
+                        </button>
+                        <button class="shop-btn" data-item="agua">
+                            <span>💧 Agua Mineral</span>
+                            <small>$1.500 (-Alcohol, +Vejiga)</small>
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-section">
+                    <h3>🎒 Tu Bolsillo / Objetos</h3>
+                    <div class="inventory-slots" id="inventory-slots"></div>
+                </div>
+                <div class="panel-section vaquita-box" id="vaquita-box">
+                    <h3>🍾 Vaquita Mesa VIP</h3>
+                    <p class="small-text">Juntá dinero con tu grupo para comprar la Mesa VIP ($20.000 requeridos)</p>
+                    <div class="vaquita-progress">
+                        <span id="vaquita-val">$0 / $20.000</span>
+                        <div class="bar-bg"><div id="bar-vaquita" class="bar-fill" style="width:0%;"></div></div>
+                    </div>
+                    <button id="btn-vaquita-add" class="btn-secondary btn-full">💵 Aportar $5.000 a la Vaquita</button>
+                </div>
+            </aside>
+        </div>
+
+    </main>
+
+    <!-- MOBILE TAB BAR (fixed bottom nav) -->
+    <nav class="mobile-tab-bar">
+        <button class="tab-btn" data-target="stats">
+            <span class="tab-icon">📊</span>
+            <span class="tab-label">Stats</span>
+        </button>
+        <button class="tab-btn active" data-target="game">
+            <span class="tab-icon">🎮</span>
+            <span class="tab-label">Jugar</span>
+        </button>
+        <button class="tab-btn" data-target="shop">
+            <span class="tab-icon">🍸</span>
+            <span class="tab-label">Barra</span>
+        </button>
+    </nav>
+
+    <!-- GOALS MODAL -->
+    <div class="modal-overlay hidden" id="modal-goals">
+        <div class="modal-content glass-panel">
+            <button class="modal-close" id="btn-close-goals">✕</button>
+            <h2>🎯 Metas para Ganar la Noche</h2>
+            <p class="modal-subtitle">¡Cumplí las metas antes de las 06:00 AM para ganar la partida y calificar por el Trago Gratis en la Barra!</p>
+            <div class="goals-list" id="goals-list"></div>
+        </div>
+    </div>
+
+    <!-- RULES MODAL -->
+    <div class="modal-overlay hidden" id="modal-rules">
+        <div class="modal-content glass-panel" style="max-width:480px;text-align:center;padding:32px 28px;">
+            <div style="font-size:2.2rem;margin-bottom:8px;">🌙</div>
+            <h2 style="font-size:1.5rem;font-weight:900;letter-spacing:2px;margin-bottom:4px;">UNA NOCHE EN PRONTO!</h2>
+            <p style="color:rgba(255,255,255,0.5);font-size:0.8rem;margin-bottom:20px;letter-spacing:1px;">SIMULADOR DE BOLICHE · VIERNES Y SÁBADOS</p>
+
+            <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:18px 20px;text-align:left;margin-bottom:20px;">
+                <p style="font-size:0.78rem;color:rgba(255,255,255,0.6);margin-bottom:12px;letter-spacing:1px;font-weight:700;">CÓMO JUGAR</p>
+                <ul style="list-style:none;padding:0;margin:0;font-size:0.85rem;line-height:1.9;color:rgba(255,255,255,0.85);">
+                    <li>🕛 La noche dura <strong>30 turnos</strong> (00:00 → 07:30 AM)</li>
+                    <li>⚡ Controlá tu <strong>Energía</strong> — si llega a 0 se acabó</li>
+                    <li>✨ No pierdas toda la <strong>Dignidad</strong></li>
+                    <li>🍺 Demasiado <strong>Alcohol</strong> y el patovica te saca</li>
+                    <li>💘 Subí la <strong>Conexión</strong> con tu crush</li>
+                    <li>🎯 Completá al menos <strong>3 metas</strong> para calificar al premio</li>
+                </ul>
+            </div>
+
+            <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.15);border-radius:12px;padding:16px 20px;margin-bottom:24px;">
+                <p style="font-size:0.78rem;color:rgba(255,255,255,0.5);margin-bottom:8px;letter-spacing:1px;font-weight:700;">SI GANÁS</p>
+                <p style="font-size:1rem;font-weight:800;margin-bottom:6px;">🎟️ UN TRAGO GRATIS EN PRONTO!</p>
+                <p style="font-size:0.78rem;color:rgba(255,255,255,0.55);line-height:1.6;">Solo ganan <strong style="color:#fff;">10 de cada 1.000</strong> jugadores.<br>Cada intento suma un poco más de chances.<br>Nada está garantizado — es parte del juego.</p>
+            </div>
+
+            <button id="btn-rules-play" style="width:100%;padding:14px;background:#fff;color:#000;font-weight:900;font-size:1rem;letter-spacing:2px;border:none;border-radius:10px;cursor:pointer;">JUGAR →</button>
+        </div>
+    </div>
+
+    <!-- CHARACTER CREATION MODAL -->
+    <div class="modal-overlay hidden" id="modal-char-select">
+        <div class="modal-content glass-panel modal-lg">
+            <div class="modal-logo-row">
+                <img src="assets/pronto_logo_icon.png" alt="p!" class="modal-logo-icon">
+                <img src="assets/pronto_logo_text.jpg" alt="pronto!" class="modal-logo-text">
+            </div>
+            <h1 class="neon-title">UNA NOCHE EN PRONTO</h1>
+            <p class="modal-subtitle">Simulador de Boliche &amp; Noche Salvaje 24/7</p>
+            <div class="modal-feature-strip">
+                <div class="feature-strip-item dj-feature">
+                    <span class="feature-icon">🎧</span>
+                    <div>
+                        <span class="feature-label">Line Up DJs</span>
+                        <div class="dj-names-grid">
+                            <span>🔥 <strong>Mati Blanco</strong></span>
+                            <span>⚡ <strong>Juampa Malpiedi</strong></span>
+                            <span>🎵 <strong>Juan Aciti</strong></span>
+                            <span>🌀 <strong>Marti Pieli</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="char-setup-form">
+                <div class="form-group">
+                    <label>Nombre de tu Personaje:</label>
+                    <input type="text" id="input-player-name" value="Nico" placeholder="Tu nombre...">
+                </div>
+                <div class="form-group">
+                    <label>Nombre de tu Crush (en el VIP):</label>
+                    <input type="text" id="input-crush-name" value="Valentina" placeholder="Nombre de tu crush...">
+                </div>
+                <div class="form-group">
+                    <label>👥 Tu grupo (aparecen en el juego):</label>
+                    <div style="display:flex;gap:8px;margin-top:6px;">
+                        <input type="text" id="input-friend1" placeholder="Amigo/a 1 (ej: Maxi)" maxlength="20" style="flex:1;background:#111;border:1px solid #333;color:#fff;padding:8px 10px;border-radius:6px;font-size:13px;">
+                        <input type="text" id="input-friend2" placeholder="Amigo/a 2 (ej: Rulo)" maxlength="20" style="flex:1;background:#111;border:1px solid #333;color:#fff;padding:8px 10px;border-radius:6px;font-size:13px;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Elegí tu Género:</label>
+                    <div class="gender-selector">
+                        <button type="button" class="btn-gender active" data-gender="male">
+                            ♂️ Hombre
+                            <small>+30% Dinero Inicial | Chamuyo Activo</small>
+                        </button>
+                        <button type="button" class="btn-gender" data-gender="female">
+                            ♀️ Mujer
+                            <small>+40% Dignidad | Aura &amp; Miradas | Entradas por lista</small>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Elegí tu Arquetipo de Fiesta:</label>
+                    <div class="archetype-grid" id="archetype-grid"></div>
+                </div>
+                <div class="form-group">
+                    <label>Elegí tu Outfit de Previa:</label>
+                    <div class="outfit-grid">
+                        <button type="button" class="btn-outfit active" data-outfit="cheto">
+                            👔 Elegante / Cheto
+                            <small>Costo: $5.000 | +80 Estilo (VIP fácil)</small>
+                        </button>
+                        <button type="button" class="btn-outfit" data-outfit="urbano">
+                            👕 Urbano / Pista
+                            <small>Costo: $2.500 | +50 Estilo (Equilibrado)</small>
+                        </button>
+                        <button type="button" class="btn-outfit" data-outfit="desprolijo">
+                            🎽 De Casa / Desprolijo
+                            <small>Costo: $0 | +10 Estilo (Rebote en VIP)</small>
+                        </button>
+                    </div>
+                </div>
+                <button type="button" id="btn-start-game" class="btn-primary btn-xl">🔥 ¡ENTRAR AL BOLICHE!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ENDGAME MODAL -->
+    <div class="modal-overlay hidden" id="modal-endgame">
+        <div class="modal-content glass-panel modal-lg text-center">
+            <div id="endgame-header-icon" class="endgame-icon">🏆</div>
+            <h1 id="endgame-title" class="neon-title">¡VICTORIA ÉPICA!</h1>
+            <p id="endgame-subtitle" class="modal-subtitle">Lograste sobrevivir a la noche en Pronto</p>
+            <div class="insta-story-card" id="insta-story-card">
+                <div class="story-badge">PRONTO NIGHT LOG</div>
+                <div class="story-avatar" id="story-avatar">🕺</div>
+                <h2 id="story-player-name">Nico</h2>
+                <div class="story-rank-pill" id="story-rank">👑 Gerente Leyenda de Pronto</div>
+                <p class="story-headline" id="story-headline">
+                    "¡Infiltrado total en el VIP, le dio bola Valentina a las 04:30 AM y terminaron comiendo hamburguesas a salvo!"
+                </p>
+                <div class="story-stats-grid">
+                    <div>⚡ Aguante: <strong id="story-stat-energy">80%</strong></div>
+                    <div>✨ Dignidad: <strong id="story-stat-dignity">90%</strong></div>
+                    <div>💘 Crush: <strong id="story-stat-crush">100%</strong></div>
+                    <div>🎯 Metas: <strong id="story-stat-goals">6/6</strong></div>
+                </div>
+            </div>
+            <div id="no-prize-box" class="no-prize-box hidden">
+                <p class="no-prize-msg">Completaste la noche pero el trago no salio esta vez.</p>
+                <small class="no-prize-sub">Solo ganan 10 de cada 1.000 jugadores. Cada intento suma un poco mas de chances. Seguila peleando!</small>
+            </div>
+            <div id="voucher-reward-box" class="voucher-box hidden">
+                <div class="voucher-glow">
+                    <span class="voucher-tag">🎟️ PREMIO REAL: CÓDIGO CANJEABLE</span>
+                    <h3>CÓDIGO DE CONSUMICIÓN GRATIS EN PRONTO</h3>
+                    <div class="qr-placeholder">
+                        <div class="fake-qr" id="fake-qr-code"></div>
+                        <span class="qr-code-text" id="voucher-code-display">PRONTO-TRAGO-7X9K2</span>
+                        <button id="btn-copy-code" class="btn-secondary btn-xs" style="margin-top:6px;">📋 Copiar Código</button>
+                    </div>
+                    <p class="voucher-sub">Presentá este código en la barra del boliche Pronto para canjear tu trago gratis.</p>
+                    <small id="voucher-quota-text">⚡ Cupo diario: Consumición disponible para hoy</small>
+                    <form id="winner-data-form" class="winner-form">
+                        <h4>📋 Registrá tus datos para validar tu premio:</h4>
+                        <div class="form-row">
+                            <input type="text" id="winner-name" placeholder="Nombre completo" required>
+                            <input type="tel" id="winner-phone" placeholder="Teléfono / WhatsApp" required>
+                        </div>
+                        <div class="form-row">
+                            <input type="email" id="winner-email" placeholder="Email" required>
+                            <input type="text" id="winner-dni" placeholder="DNI / Cédula" required>
+                        </div>
+                        <button type="submit" id="btn-submit-winner" class="btn-primary btn-full">📩 REGISTRAR MIS DATOS Y ACTIVAR CÓDIGO</button>
+                        <div id="winner-sent-msg" class="sent-msg hidden">✅ ¡Datos registrados con éxito! Tu código ya fue enviado al organizador.</div>
+                    </form>
+                </div>
+            </div>
+            <div class="endgame-actions">
+                <button id="btn-restart-game" class="btn-primary btn-xl">🔄 Jugar Otra Noche</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+<script src="game.js"></script>
+</body>
+</html>
