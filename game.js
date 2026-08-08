@@ -155,8 +155,9 @@
 
         // Group & VIP Mechanics
         vaquita: 0,
-        vaquitaTarget: 20000,
+        vaquitaTarget: 30000,
         isVipUnlocked: false,
+        hasVipWristband: false,
         musicGenre: "reggaeton", // 'reggaeton' | 'techno' | 'cumbia' | 'rkt'
         gameStarted: false,
         crushAtPrevia: false,
@@ -170,7 +171,7 @@
 
         // Goals Tracker
         goals: [
-            { id: "crush", title: "💘 ¡Que te dé bola tu Crush!", desc: "Llegar al 100% de Conexión en el VIP", completed: false, epic: true },
+            { id: "crush", title: "💘 ¡Que te dé bola tu Crush!", desc: "Llegar al 80% de Conexión con tu Crush", completed: false, epic: true },
             { id: "survival", title: "🎯 Superviviente Nocturno", desc: "Aguantar despierto hasta las 06:00 AM", completed: false },
             { id: "dignity", title: "✨ Noche Digna", desc: "Terminar la noche con 70% o más de Dignidad", completed: false },
             { id: "vibes", title: "😎 Rey/Reina de la Pista", desc: "Alcanzar 80 o más puntos de Onda", completed: false },
@@ -271,6 +272,9 @@
         STATE.dignity = Math.max(0, Math.min(100, STATE.dignity));
         STATE.battery = Math.max(0, Math.min(100, STATE.battery));
         STATE.crushProgress = Math.max(0, Math.min(100, STATE.crushProgress));
+        STATE.vibes = Math.max(0, Math.min(100, STATE.vibes));
+        STATE.style = Math.max(0, Math.min(100, STATE.style));
+        STATE.money = Math.max(-3000, STATE.money);
         
         if (STATE.gender === "female") {
             STATE.aura = Math.max(0, Math.min(100, Math.round((STATE.dignity * 0.6) + (STATE.style * 0.4))));
@@ -330,9 +334,16 @@
         const vaquitaPct = Math.min(100, Math.round((STATE.vaquita / STATE.vaquitaTarget) * 100));
         document.getElementById("bar-vaquita").style.width = vaquitaPct + "%";
 
-        if (STATE.vaquita >= STATE.vaquitaTarget) {
+        if (STATE.vaquita >= STATE.vaquitaTarget && !STATE.hasVipWristband) {
+            STATE.hasVipWristband = true;
             STATE.isVipUnlocked = true;
             checkGoal("vip");
+            if (STATE.gameStarted) {
+                showToast("🎉 ¡MESA VIP CONFIRMADA! Tenes pulsera — el alcohol de la mesa ya está incluido. Mostrala en la barra.");
+                STATE.alcohol = Math.min(100, STATE.alcohol + 15);
+                STATE.vibes = Math.min(100, STATE.vibes + 20);
+                STATE.dignity = Math.min(100, STATE.dignity + 10);
+            }
         }
 
         renderInventory();
@@ -407,7 +418,7 @@
     }
 
     function evaluateGoals() {
-        if (STATE.crushProgress >= 100) checkGoal("crush");
+        if (STATE.crushProgress >= 80) checkGoal("crush");
         if (STATE.turn >= 25) checkGoal("survival");
         if (STATE.dignity >= 70) checkGoal("dignity");
         if (STATE.vibes >= 80) checkGoal("vibes");
@@ -1457,18 +1468,98 @@
                 }
                 return [crushChoice, ...townPool.slice(0, 4)];
             }
+        },
+        // ── FILLER EVENTS (sin condiciones, turno amplio, rellenan el pool) ──
+        {
+            id: "filler_selfie_nocturna", turnMin: 8, turnMax: 26, used: false,
+            zone: "EN PRONTO! - MADRUGADA", emoji: "🤳",
+            title: "La selfie de la noche",
+            desc: () => `Alguien del grupo propone una foto grupal antes de que la noche termine. El celular esta a full, el momento es ahora.`,
+            choices: () => [
+                { title: "Selfie grupal con toda la cara, subirla ahora", effect: "-8% Bateria, +15 Onda, posible interaccion del crush", action: () => { STATE.battery -= 8; STATE.vibes += 15; if (Math.random() < 0.45) { STATE.crushProgress += 12; showToast(STATE.crushName + " le dio like a la foto en segundos."); } else { showToast("47 likes en 10 minutos. La foto salio bien."); } } },
+                { title: "Sacar vos la foto (sos el fotografo del grupo)", effect: "+10 Dignidad, te queda la mejor foto del grupo", action: () => { STATE.dignity += 10; STATE.battery -= 3; showToast("Sacaste la mejor foto del grupo. Todos te la pidieron despues."); } },
+                { title: "Guardar bateria, no sacar nada", effect: "+12% Bateria conservada, sin fotos", action: () => { STATE.battery += 12; } }
+            ]
+        },
+        {
+            id: "filler_sed_repentina", turnMin: 10, turnMax: 25, used: false,
+            zone: "EN PRONTO! - MADRUGADA", emoji: "💧",
+            title: "La sed de madrugada",
+            desc: () => `De repente te cae el peso de la noche: seco, con la garganta seca y el alcohol pegando. Necesitas hidratarte.`,
+            choices: () => [
+                { title: "Pedir agua en la barra (gratis)", effect: "-15% Alcohol, +8% Energia, +8 Dignidad", action: () => { STATE.alcohol = Math.max(0, STATE.alcohol - 15); STATE.energy += 8; STATE.dignity += 8; showToast("Un vaso de agua fria. Todo cambia."); } },
+                { title: "Comprar una gaseosa", effect: "-$800, -10% Alcohol, +10% Energia, -10% Vejiga", req: "Requiere $800", action: () => { if (STATE.money >= 800) { STATE.money -= 800; STATE.alcohol = Math.max(0, STATE.alcohol - 10); STATE.energy += 10; STATE.bladder -= 10; } else { STATE.alcohol = Math.max(0, STATE.alcohol - 5); showToast("No tenes plata, te dieron agua igual."); } } },
+                { title: "Ignorarlo y seguir bailando", effect: "+5 Onda (aguante), +8% Alcohol (sigue pegando)", action: () => { STATE.vibes += 5; STATE.alcohol += 8; showToast("Seguiste de largo. El cuerpo acepto las condiciones."); } }
+            ]
+        },
+        {
+            id: "filler_conocido_boliche", turnMin: 12, turnMax: 24, used: false,
+            zone: "EN PRONTO! - MADRUGADA", emoji: "👋",
+            title: "Te cruzas a alguien conocido",
+            desc: () => `En el medio de la pista o en la barra, ves una cara conocida: alguien del colegio, del trabajo o del barrio. No es la crush pero tampoco es nadie.`,
+            choices: () => [
+                { title: "Saludarlo/a con toda la buena onda", effect: "+12 Onda, puede conectar al grupo con gente nueva", action: () => { STATE.vibes += 12; if (Math.random() < 0.4) { STATE.crushProgress += 8; showToast("El conocido te presento a alguien que conoce a " + STATE.crushName + "."); } else { showToast("Buena charla rapida. Prometieron juntarse que nunca pasa."); } } },
+                { title: "Saludar rapido y seguir de largo", effect: "+5 Dignidad (no te perdiste en la charla)", action: () => { STATE.dignity += 5; showToast("Saludo corto. La noche sigue."); } },
+                { title: "Hacer que no lo/la viste", effect: "+8 Energia (te ahorraste la charla)", action: () => { STATE.energy += 8; if (Math.random() < 0.3) { STATE.dignity -= 10; showToast("Te vio igual cuando ya pasaste de largo. Incomodo."); } } }
+            ]
+        },
+        {
+            id: "filler_momento_patio", turnMin: 14, turnMax: 24, used: false,
+            zone: "PATIO - MADRUGADA", emoji: "🌙",
+            title: "Salir al patio a tomar aire",
+            desc: () => `La musica adentro esta a tope. Salis al patio por un momento. El aire fresco de la madrugada te pega en la cara. El grupo se dispersa un poco.`,
+            choices: () => [
+                { title: () => `Buscar a ${STATE.crushName} en el patio aprovechando el momento`, effect: "Azar: 55% chance de encontrarla (+20 Conexion en ambiente tranquilo)", action: () => { if (Math.random() < 0.55) { STATE.crushProgress += 20; STATE.dignity += 5; showToast("El patio fue el momento. Mas tranquilos, mas reales."); } else { STATE.energy += 10; showToast("No estaba en el patio. Pero el aire fresco valió la pena."); } } },
+                { title: "Quedarte solo/a un momento, ordenar los pensamientos", effect: "+15 Energia, +10 Dignidad, bajás el alcohol un poco", action: () => { STATE.energy += 15; STATE.dignity += 10; STATE.alcohol = Math.max(0, STATE.alcohol - 8); showToast("Cinco minutos de aire. Volviste siendo otro/a."); } },
+                { title: "Llamar a alguien de afuera del boliche para contar la noche", effect: "-12% Bateria, +5 Onda, pero te perdes algo adentro", action: () => { STATE.battery -= 12; STATE.vibes += 5; showToast("Llamaste para contar la noche. La otra persona no entendia nada."); } }
+            ]
+        },
+        {
+            id: "filler_chisme_del_grupo", turnMin: 13, turnMax: 23, used: false,
+            zone: "EN PRONTO! - MADRUGADA", emoji: "🗣️",
+            title: "Chisme en el grupo",
+            desc: () => `${STATE.amigo1} te agarra del brazo con cara de que tiene info urgente. Hay un chisme fresco que involucra a alguien del grupo y a alguien de Pronto!.`,
+            choices: () => [
+                { title: "Escuchar el chisme con atencion y participar", effect: "+15 Onda (sos parte del nucleo del grupo)", action: () => { STATE.vibes += 15; STATE.battery -= 5; showToast(STATE.amigo1 + " te conto todo. Sos el depositario de los secretos del grupo."); } },
+                { title: "Pasar el chisme a los demas del grupo", effect: "+10 Onda, -10 Dignidad (quilombero/a)", action: () => { STATE.vibes += 10; STATE.dignity -= 10; showToast("El chisme corrio rapido. Todos se enteraron en 3 minutos."); } },
+                { title: "No querer saber nada, mantener distancia del drama", effect: "+15 Dignidad, +5 Energia", action: () => { STATE.dignity += 15; STATE.energy += 5; showToast("Sano. Los chismes de boliche no terminan bien."); } }
+            ]
+        },
+        {
+            id: "filler_carga_celular", turnMin: 11, turnMax: 25, used: false,
+            zone: "EN PRONTO! - MADRUGADA", emoji: "🔋",
+            title: "El celular se esta muriendo",
+            desc: () => `Baja el brillo de la pantalla, la bateria llego al ${STATE.battery}%. Alguien tiene un cable cargador en el bar, pero hay que esperar.`,
+            choices: () => [
+                { title: "Enchufar el celular y esperar 15 minutos en la barra", effect: "+25% Bateria, -15 Onda (te quedaste quieto)", action: () => { STATE.battery += 25; STATE.vibes -= 15; showToast("El celular cargo. Sacrificaste 15 minutos de pista."); } },
+                { title: "Usarlo para lo mas importante primero (mandar mensaje al crush)", effect: "-10% Bateria, +15 Conexion", action: () => { STATE.battery -= 10; STATE.crushProgress += 15; showToast("Usaste los ultimos jugos del cel para escribirle. Respondio rapido."); } },
+                { title: "Modo avion y a bailar", effect: "+15% Bateria conservada, sin mensajes ni stories", action: () => { STATE.battery += 15; STATE.vibes += 8; showToast("Modo avion activado. Presente en la pista, ausente en el mundo."); } }
+            ]
         }
     ];
 
-        function getCurrentEvent() {
-        let pool = EVENT_DECK.filter(e =>
-            STATE.turn >= e.turnMin &&
-            STATE.turn <= e.turnMax &&
-            !e.used &&
-            (!e.condition || e.condition())
-        );
-        if (pool.length === 0) pool = EVENT_DECK.filter(e => !e.used && (!e.condition || e.condition()));
-        if (pool.length === 0) return EVENT_DECK[EVENT_DECK.length - 1];
+    function getCurrentEvent() {
+        const unused = e => !e.used && (!e.condition || e.condition());
+        // Primary: exact turn range
+        let pool = EVENT_DECK.filter(e => STATE.turn >= e.turnMin && STATE.turn <= e.turnMax && unused(e));
+        // Fallback 1: within ±5 turns of current turn
+        if (pool.length === 0) {
+            pool = EVENT_DECK.filter(e => Math.abs(e.turnMin - STATE.turn) <= 5 && unused(e));
+        }
+        // Fallback 2: any unused event, prefer those without conditions
+        if (pool.length === 0) {
+            pool = EVENT_DECK.filter(e => unused(e) && !e.condition);
+        }
+        // Fallback 3: any unused
+        if (pool.length === 0) {
+            pool = EVENT_DECK.filter(e => !e.used);
+        }
+        // Last resort: reset all used flags and restart
+        if (pool.length === 0) {
+            EVENT_DECK.forEach(e => { if (e.id !== "previa_barra_selector") e.used = false; });
+            pool = EVENT_DECK.filter(e => STATE.turn >= e.turnMin && STATE.turn <= e.turnMax && unused(e));
+            if (pool.length === 0) pool = EVENT_DECK.filter(unused);
+        }
         const evt = pool[Math.floor(Math.random() * pool.length)];
         evt.used = true;
         return evt;
@@ -1477,7 +1568,7 @@
         const evt = getCurrentEvent();
 
         document.getElementById("card-zone").textContent = typeof evt.zone === "function" ? evt.zone() : evt.zone;
-        document.getElementById("card-turn").textContent = `Turno ${STATE.turn} / ${STATE.maxTurns}`;
+        document.getElementById("card-turn").textContent = `${STATE.timeString} · T${STATE.turn}/${STATE.maxTurns}`;
         document.getElementById("card-emoji").textContent = typeof evt.emoji === "function" ? evt.emoji() : evt.emoji;
         document.getElementById("card-title").textContent = typeof evt.title === "function" ? evt.title() : evt.title;
         document.getElementById("card-desc").textContent = typeof evt.desc === "function" ? evt.desc() : evt.desc();
