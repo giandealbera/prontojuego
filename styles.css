@@ -1629,9 +1629,11 @@ body.dark-theme {
         align-items: flex-end;
     }
     .modal-content {
-        max-height: 90vh;
+        max-height: calc(95vh - 65px);
         border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-        padding: 20px 16px;
+        padding: 20px 16px 80px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
     }
     .modal-lg { max-width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
     .modal-xl { max-width: 100%; width: 100%; }
@@ -2098,6 +2100,226 @@ body.dark-theme {
     font-size: 1.4rem;
     color: #ffffff;
     letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   PRONTO ARCADE 2000 REFRESH
+   ========================================================================== */
+:root {
+    --font-arcade: 'Press Start 2P', 'Space Grotesk', sans-serif;
+    --arcade-red: #ff2f3f;
+    --arcade-yellow: #ffe14d;
+    --arcade-blue: #39d8ff;
+    --arcade-ink: #050505;
+    --radius-md: 8px;
+    --radius-lg: 8px;
+}
+
+body.dark-theme {
+    background-color: #060606;
+    background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 100% 4px, 24px 24px;
+}
+
+.pronto-ticker {
+    border-bottom: 4px solid #000;
+    box-shadow: 0 4px 0 var(--arcade-red);
+}
+
+.pronto-ticker-track {
+    font-family: var(--font-arcade);
+    font-size: 0.52rem;
+    line-height: 1.2;
+}
+
+.app-header {
+    border-bottom: 4px solid #ffffff;
+    box-shadow: 0 5px 0 var(--arcade-red), 0 9px 0 var(--arcade-yellow);
+}
+
+.arcade-logo-frame {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    background:
+        linear-gradient(45deg, #fff 25%, transparent 25% 50%, #fff 50% 75%, transparent 75%) 0 0 / 8px 8px,
+        #000;
+    border: 3px solid #fff;
+    box-shadow: 4px 4px 0 var(--arcade-red), 8px 8px 0 var(--arcade-blue);
+}
+
+.header-logo-img,
+.modal-logo-icon,
+.modal-logo-text,
+.story-brand-logo {
+    filter: contrast(1.15) saturate(0.8);
+}
+
+.modal-logo-row {
+    padding: 8px;
+    border: 3px solid rgba(255,255,255,0.75);
+    box-shadow: 5px 5px 0 var(--arcade-red);
+    background: #050505;
+}
+
+.neon-title {
+    font-family: var(--font-arcade);
+    letter-spacing: 0;
+    line-height: 1.45;
+    text-transform: uppercase;
+}
+
+.pronto-arcade-marquee {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.pronto-arcade-marquee span {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    color: #000;
+    border: 3px solid #000;
+    box-shadow: 3px 3px 0 var(--arcade-yellow);
+    font-family: var(--font-arcade);
+    font-size: 0.55rem;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.glass-panel,
+.side-panel,
+.panel-section,
+.event-card {
+    border-radius: 8px;
+}
+
+.event-card {
+    position: relative;
+    overflow: hidden;
+    border: 3px solid rgba(255,255,255,0.82);
+    box-shadow: 6px 6px 0 rgba(255,47,63,0.9);
+}
+
+.event-card::after {
+    content: "PRONTO!";
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    font-family: var(--font-arcade);
+    font-size: 1.4rem;
+    color: rgba(255,255,255,0.06);
+    pointer-events: none;
+}
+
+.card-zone-pill,
+.story-badge,
+.voucher-tag,
+.story-score-line {
+    font-family: var(--font-arcade);
+    letter-spacing: 0;
+}
+
+.card-zone-pill {
+    border: 2px solid #000;
+    box-shadow: 3px 3px 0 var(--arcade-blue);
+}
+
+.choice-btn {
+    border-radius: 6px;
+    border: 2px solid rgba(255,255,255,0.18);
+}
+
+.choice-btn:hover:not(:disabled) {
+    box-shadow: 4px 4px 0 var(--arcade-blue);
+}
+
+.btn-primary {
+    border: 2px solid #000;
+    box-shadow: 4px 4px 0 var(--arcade-red);
+}
+
+.btn-primary:hover {
+    box-shadow: 4px 4px 0 var(--arcade-yellow);
+}
+
+.insta-story-card {
+    background:
+        linear-gradient(90deg, rgba(255,47,63,0.18) 0 12px, transparent 12px 24px),
+        linear-gradient(180deg, #101010 0%, #050505 100%);
+    border: 4px solid #fff;
+    box-shadow: 7px 7px 0 var(--arcade-red), 12px 12px 0 var(--arcade-blue);
+}
+
+.story-brand-logo {
+    width: min(190px, 65%);
+    display: block;
+    margin: 4px auto 12px;
+    mix-blend-mode: lighten;
+}
+
+.story-score-line {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin: 8px 0 4px;
+    padding: 8px 10px;
+    background: #ffffff;
+    color: #000000;
+    border: 3px solid #000000;
+    box-shadow: 3px 3px 0 var(--arcade-yellow);
+    font-size: 0.6rem;
+}
+
+.story-score-line strong {
+    color: var(--arcade-red);
+}
+
+.story-stats-grid {
+    border: 2px solid rgba(255,255,255,0.18);
+    border-radius: 6px;
+}
+
+.share-score-box {
+    display: grid;
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.share-score-box small {
+    color: rgba(255,255,255,0.55);
+    line-height: 1.5;
+}
+
+.mobile-tab-bar {
+    box-shadow: 0 -4px 0 var(--arcade-red);
+}
+
+@media (max-width: 640px) {
+    .pronto-arcade-marquee {
+        grid-template-columns: 1fr;
+    }
+
+    .pronto-arcade-marquee span {
+        min-height: 28px;
+        font-size: 0.48rem;
+    }
+
+    .arcade-logo-frame {
+        padding: 4px 6px;
+        box-shadow: 3px 3px 0 var(--arcade-red);
+    }
+
+    .insta-story-card {
+        box-shadow: 5px 5px 0 var(--arcade-red);
+    }
 }
 
 /* ==========================================================================

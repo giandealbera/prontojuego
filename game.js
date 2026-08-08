@@ -99,6 +99,10 @@
     }
 
     const sfx = new SoundEngine();
+    const PRIZE_WINNERS = 10;
+    const PRIZE_PLAYER_POOL = 2000;
+    const PRIZE_WIN_PROBABILITY = PRIZE_WINNERS / PRIZE_PLAYER_POOL;
+    const DAILY_VOUCHER_QUOTA = PRIZE_WINNERS;
 
     // --------------------------------------------------------------------------
     // TOAST NOTIFICATION
@@ -160,6 +164,8 @@
         hasVipWristband: false,
         musicGenre: "reggaeton", // 'reggaeton' | 'techno' | 'cumbia' | 'rkt'
         gameStarted: false,
+        gameEnded: false,
+        lastScore: 0,
         crushAtPrevia: false,
         barra: "siempre",
         barraName: "La banda de siempre",
@@ -203,13 +209,13 @@
 
     function getClaimedVouchersCount() {
         const key = getTodayKey();
-        return parseInt(localStorage.getItem(key) || "11", 10);
+        return parseInt(localStorage.getItem(key) || "0", 10);
     }
 
     function issueVoucherIfEligible() {
         const key = getTodayKey();
         const currentCount = getClaimedVouchersCount();
-        const maxQuota = 30;
+        const maxQuota = DAILY_VOUCHER_QUOTA;
 
         if (currentCount < maxQuota) {
             const newCount = currentCount + 1;
@@ -339,10 +345,13 @@
             STATE.isVipUnlocked = true;
             checkGoal("vip");
             if (STATE.gameStarted) {
-                showToast("🎉 ¡MESA VIP CONFIRMADA! Tenes pulsera — el alcohol de la mesa ya está incluido. Mostrala en la barra.");
-                STATE.alcohol = Math.min(100, STATE.alcohol + 15);
-                STATE.vibes = Math.min(100, STATE.vibes + 20);
-                STATE.dignity = Math.min(100, STATE.dignity + 10);
+                showToast("🎉 ¡MESA VIP CONFIRMADA! Pulsera asegurada — alcohol, onda y status incluidos. Esta noche es tuya.");
+                STATE.alcohol = Math.min(100, STATE.alcohol + 25);
+                STATE.vibes = Math.min(100, STATE.vibes + 40);
+                STATE.dignity = Math.min(100, STATE.dignity + 30);
+                STATE.energy = Math.min(100, STATE.energy + 20);
+                STATE.crushProgress = Math.min(100, STATE.crushProgress + 20);
+                STATE.style = Math.min(100, STATE.style + 15);
             }
         }
 
@@ -417,6 +426,48 @@
         }
     }
 
+    function calculateFinalScore() {
+        const completedCount = STATE.goals.filter(g => g.completed).length;
+        const score =
+            (STATE.energy * 8) +
+            (STATE.dignity * 10) +
+            (STATE.vibes * 9) +
+            (STATE.crushProgress * 12) +
+            (completedCount * 250) +
+            (STATE.isVipUnlocked ? 300 : 0) +
+            (STATE.turn > STATE.maxTurns ? 200 : 0);
+
+        return Math.max(0, Math.round(score));
+    }
+
+    function buildShareText() {
+        const completedCount = STATE.goals.filter(g => g.completed).length;
+        const score = STATE.lastScore || calculateFinalScore();
+        return `Mi score en Una Noche en Pronto fue ${score} pts. Aguante ${STATE.energy}%, Dignidad ${STATE.dignity}%, Crush ${STATE.crushProgress}%, Metas ${completedCount}/${STATE.goals.length}. Solo ganan ${PRIZE_WINNERS} de cada ${PRIZE_PLAYER_POOL}. #ProntoNight #ProntoArcade`;
+    }
+
+    async function shareScoreToInstagram() {
+        const status = document.getElementById("share-score-status");
+        const shareText = buildShareText();
+
+        try {
+            if (navigator.share) {
+                await navigator.share({
+                    title: "Mi score en Pronto",
+                    text: shareText
+                });
+                if (status) status.textContent = "Listo: elegi Instagram en el menu para subir tu score de Pronto.";
+                return;
+            }
+
+            await navigator.clipboard.writeText(shareText);
+            if (status) status.textContent = "Caption copiado. Pegalo en tu historia o publicacion de Instagram.";
+            window.open("https://www.instagram.com/", "_blank", "noopener");
+        } catch (e) {
+            if (status) status.textContent = shareText;
+        }
+    }
+
     function evaluateGoals() {
         if (STATE.crushProgress >= 80) checkGoal("crush");
         if (STATE.turn >= 25) checkGoal("survival");
@@ -481,7 +532,7 @@
             choices: () => [
                 { title: "Jugar en serio con toda la concentracion", effect: "Azar: 50% ganar (+20 Onda, +5 Dignidad) / 50% perder (+20% Alcohol, +15% Vejiga)", action: () => { if (Math.random() < 0.5) { STATE.vibes += 20; STATE.dignity += 5; showToast("🏆 ¡GANASTE el beer pong! El grupo te festeja."); } else { STATE.alcohol += 20; STATE.bladder += 15; showToast("😅 Perdiste... a tomar los vasitos."); } } },
                 { title: "Hacerte el cansado y no jugar para no arriesgar alcohol", effect: "+5 Dignidad, -10 Onda", action: () => { STATE.dignity += 5; STATE.vibes -= 10; } },
-                { title: "Proponer dobles apostando $2.000", effect: "Azar: ganar +$2.000 y +25 Onda / perder -$2.000 y +25% Alcohol", req: "Requiere $2.000", action: () => { if (STATE.money < 2000) { alert("No tenes plata suficiente."); return; } if (Math.random() < 0.5) { STATE.money += 2000; STATE.vibes += 25; showToast("💰 ¡DOBLES GANADOS! +$2.000 y rey de la noche."); } else { STATE.money -= 2000; STATE.alcohol += 25; STATE.bladder += 15; showToast("😵 Perdiste los dobles... a tomar todo."); } } }
+                { title: "Proponer dobles apostando $2.000", effect: "Azar: ganar +$2.000 y +25 Onda / perder -$2.000 y +25% Alcohol", req: "Requiere $2.000", action: () => { if (STATE.money < 2000) { alert("No tenes plata suficiente."); return false; } if (Math.random() < 0.5) { STATE.money += 2000; STATE.vibes += 25; showToast("💰 ¡DOBLES GANADOS! +$2.000 y rey de la noche."); } else { STATE.money -= 2000; STATE.alcohol += 25; STATE.bladder += 15; showToast("😵 Perdiste los dobles... a tomar todo."); } } }
             ]
         },
         {
@@ -616,11 +667,11 @@
                 if (STATE.isVipUnlocked) {
                     return [
                         { title: STATE.gender === "male" ? () => `Acercarte a chamuyar a ${STATE.crushName}` : () => `Cruzarle por al lado tirando miradas`, effect: STATE.alcohol < 25 ? "Estas muy sobrio! (-10 Conexion)" : "+30% Conexion con Crush", action: () => { if (STATE.alcohol < 25) { STATE.crushProgress = Math.max(0, STATE.crushProgress - 10); alert("Estas demasiado sobrio e inhibido. Tomate un trago!"); } else { STATE.crushProgress += 30; STATE.vibes += 15; } } },
-                        { title: "Pedir una botella de Champagne en la mesa", effect: "-$8.000, +25% Conexion, +20 Onda", req: "Requiere $8.000", action: () => { if (STATE.money >= 8000) { STATE.money -= 8000; STATE.crushProgress += 25; STATE.vibes += 20; } else { alert("No tenes plata suficiente para la botella."); } } }
+                        { title: "Pedir una botella de Champagne en la mesa", effect: "-$8.000, +25% Conexion, +20 Onda", req: "Requiere $8.000", action: () => { if (STATE.money >= 8000) { STATE.money -= 8000; STATE.crushProgress += 25; STATE.vibes += 20; } else { alert("No tenes plata suficiente para la botella."); return false; } } }
                     ];
                 } else {
                     return [
-                        { title: "Completar la Vaquita con tus amigos para la Mesa VIP", effect: "Aportar $5.000 a la Vaquita", req: "Requiere $5.000", action: () => { if (STATE.money >= 5000) { STATE.money -= 5000; STATE.vaquita += 5000; } else { alert("No tenes plata."); } } },
+                        { title: "Completar la Vaquita con tus amigos para la Mesa VIP", effect: "Aportar $5.000 a la Vaquita", req: "Requiere $5.000", action: () => { if (STATE.money >= 5000) { STATE.money -= 5000; STATE.vaquita += 5000; } else { alert("No tenes plata."); return false; } } },
                         { title: STATE.gender === "female" ? "Pedirle pase VIP al RRPP" : "Mostrar el outfit elegante al Patovica", effect: STATE.gender === "female" ? "Si Aura > 60 entras gratis" : "Si Estilo > 70 entras", action: () => { const ok = STATE.gender === "female" ? STATE.aura > 60 : STATE.style >= 70; if (ok) { STATE.isVipUnlocked = true; checkGoal("vip"); alert("Lograste entrar al VIP!"); } else { STATE.dignity -= 15; alert("No paso. Te rebotaron. (-15 Dignidad)"); } } }
                     ];
                 }
@@ -657,7 +708,7 @@
             choices: () => [
                 { title: STATE.gender === "male" ? () => `Tirar el mejor chamuyo con seguridad` : `Darte vuelta con estilo y dejar que te hable`, effect: STATE.alcohol >= 35 && STATE.alcohol <= 70 ? "+40% Conexion (Punto Justo)" : "Fuera del Punto Justo (-15 Conexion)", action: () => { if (STATE.alcohol >= 35 && STATE.alcohol <= 70) { STATE.crushProgress += 40; alert("IMPECABLE! Estabas en el Punto Justo. " + STATE.crushName + " quedo deslumbrado/a!"); } else { STATE.crushProgress = Math.max(0, STATE.crushProgress - 15); alert("No estabas en el Punto Justo de alcohol."); } } },
                 { title: "Proponer sacarse una foto juntos para las historias", effect: "+20% Conexion, -10% Bateria", action: () => { STATE.crushProgress += 20; STATE.battery -= 10; } },
-                { title: "Invitarle un trago y brindar juntos", effect: "+25% Conexion, -$3.500", req: "Requiere $3.500", action: () => { if (STATE.money >= 3500) { STATE.money -= 3500; STATE.crushProgress += 25; showToast("🥂 Brindaron juntos. La conexion fue real."); } else { alert("No tenes plata para invitarle el trago."); } } }
+                { title: "Invitarle un trago y brindar juntos", effect: "+25% Conexion, -$3.500", req: "Requiere $3.500", action: () => { if (STATE.money >= 3500) { STATE.money -= 3500; STATE.crushProgress += 25; showToast("🥂 Brindaron juntos. La conexion fue real."); } else { alert("No tenes plata para invitarle el trago."); return false; } } }
             ]
         },
         {
@@ -677,8 +728,8 @@
             title: "El bajon de madrugada: el puesto de hamburguesas",
             desc: () => `Afuera de Pronto! hay un puesto de hamburguesas y panchos 24/7. Todo el mundo tiene hambre. Podes compartir el momento con la crush.`,
             choices: () => [
-                { title: () => `Comprar combo para vos y para ${STATE.crushName}`, effect: "-$4.000, +25% Energia, +15 Conexion con la crush", req: "Requiere $4.000", action: () => { if (STATE.money >= 4000) { STATE.money -= 4000; STATE.energy += 25; STATE.crushProgress += 15; STATE.dignity += 10; checkGoal("bajon"); showToast("🍔 Compartieron la hamburguesa. Momento de madrugada inolvidable."); } else { alert("No tenes plata suficiente."); } } },
-                { title: "Comer solo rapido para recuperar energia", effect: "-$2.500, +20% Energia", req: "Requiere $2.500", action: () => { if (STATE.money >= 2500) { STATE.money -= 2500; STATE.energy += 20; checkGoal("bajon"); } else { alert("No tenes plata."); } } },
+                { title: () => `Comprar combo para vos y para ${STATE.crushName}`, effect: "-$4.000, +25% Energia, +15 Conexion con la crush", req: "Requiere $4.000", action: () => { if (STATE.money >= 4000) { STATE.money -= 4000; STATE.energy += 25; STATE.crushProgress += 15; STATE.dignity += 10; checkGoal("bajon"); showToast("🍔 Compartieron la hamburguesa. Momento de madrugada inolvidable."); } else { alert("No tenes plata suficiente."); return false; } } },
+                { title: "Comer solo rapido para recuperar energia", effect: "-$2.500, +20% Energia", req: "Requiere $2.500", action: () => { if (STATE.money >= 2500) { STATE.money -= 2500; STATE.energy += 20; checkGoal("bajon"); } else { alert("No tenes plata."); return false; } } },
                 { title: "No comer, solo pedir agua para bajar el alcohol", effect: "-$500, -15% Alcohol, +5 Dignidad", action: () => { if (STATE.money >= 500) { STATE.money -= 500; STATE.alcohol = Math.max(0, STATE.alcohol - 15); STATE.dignity += 5; } } }
             ]
         },
@@ -806,7 +857,7 @@
             choices: () => {
                 if (STATE.gender === "male") {
                     return [
-                        { title: "Pedir un Uber entre todos (mas caro pero seguro)", effect: "-$4.000, llegada segura, +5 Dignidad", req: "Requiere $4.000", action: () => { if (STATE.money >= 4000) { STATE.money -= 4000; STATE.dignity += 5; showToast("Uber pedido. Llegaron bien a Pronto!."); } else { alert("No tenes plata suficiente. Hay que caminar o resolver de otra forma."); } } },
+                        { title: "Pedir un Uber entre todos (mas caro pero seguro)", effect: "-$4.000, llegada segura, +5 Dignidad", req: "Requiere $4.000", action: () => { if (STATE.money >= 4000) { STATE.money -= 4000; STATE.dignity += 5; showToast("Uber pedido. Llegaron bien a Pronto!."); } else { alert("No tenes plata suficiente. Hay que caminar o resolver de otra forma."); return false; } } },
                         { title: "Caminar los 20 minutos (gratis pero llegan agotados)", effect: "-15% Energia, $0, -10 Estilo (transpirado)", action: () => { STATE.energy -= 15; STATE.style -= 10; showToast("Llegaron caminando. Alguien llegó con el pie en llaga."); } },
                         { title: STATE.crushAtPrevia ? () => "Pedirle a " + STATE.crushName + " si puede manejar" : "Juntar plata entre todos para el Uber", effect: STATE.crushAtPrevia ? "Si acepta: +20 Conexion, viaje especial" : "-$2.000 cada uno, llegada decente", action: () => { if (STATE.crushAtPrevia) { if (Math.random() < 0.7) { STATE.crushProgress += 20; showToast(STATE.crushName + " manejo. Fueron solos los dos adelante."); } else { showToast(STATE.crushName + " tambien tomio. Tuvieron que pedir Uber igual."); } } else { STATE.money -= 2000; } } }
                     ];
@@ -1069,7 +1120,7 @@
             desc: () => `Las amigas de ${STATE.crushName} te rodean con cara de detectives. Una te pregunta directamente: '¿Y vos que onda tenes?'`,
             choices: () => [
                 { title: "Ser natural y copado, hablar con confianza sin querer caerle bien", effect: "Azar: 75% aprueban (+25 Conexion) / 25% no convences (-5 Conexion)", action: () => { if (Math.random() < 0.75) { STATE.crushProgress += 25; showToast("Las amigas aprobaron. Una le susurro algo a " + STATE.crushName + " y se sonrio."); } else { STATE.crushProgress -= 5; showToast("Una de las amigas frunció el ceño. La evaluacion fue dura."); } } },
-                { title: "Invitar una ronda a todo el grupo para caer bien", effect: "-$6.000, +30 Conexion (aprobado por el grupo)", req: "Requiere $6.000", action: () => { if (STATE.money >= 6000) { STATE.money -= 6000; STATE.crushProgress += 30; showToast("Las amigas dijeron 'este si'. La mejor inversion de la noche."); } else { alert("No tenes plata para la ronda."); } } },
+                { title: "Invitar una ronda a todo el grupo para caer bien", effect: "-$6.000, +30 Conexion (aprobado por el grupo)", req: "Requiere $6.000", action: () => { if (STATE.money >= 6000) { STATE.money -= 6000; STATE.crushProgress += 30; showToast("Las amigas dijeron 'este si'. La mejor inversion de la noche."); } else { alert("No tenes plata para la ronda."); return false; } } },
                 { title: "Ser honesto: 'Me gusta " + STATE.crushName + " y vine a hablar con ella/el'", effect: "+35 Conexion (valentia pura) -10 Dignidad (exposicion total)", action: () => { STATE.crushProgress += 35; STATE.dignity -= 10; showToast("Las amigas se miraron y dijeron 'qué directo'. " + STATE.crushName + " se puso roja/o."); } }
             ]
         },
@@ -1359,107 +1410,108 @@
                         STATE.barra = "crush"; STATE.barraName = "La previa del crush";
                         STATE.crushAtPrevia = true; STATE.crushProgress += 25;
                         STATE.alcohol += 18; STATE.dignity -= 8; STATE.bladder += 10;
-                        alert(STATE.crushName + " ya sabe que vas. Tension y oportunidad al mismo tiempo.");
+                        STATE.vaquita += 5000;
+                        showToast(STATE.crushName + " ya sabe que vas. Entre todos pusieron $5.000 para la mesa VIP.");
                     }
                 };
                 const townPool = [
                     {
                         title: isMale ? "Los de Rosario (los chetos de la ciudad)" : "Las chicas de Rosario (llegaron con todo)",
                         effect: "Depa del centro · Gin + Champagne · Llegada impecable · +20 Dignidad +15 Estilo -$4.000",
-                        action: () => { STATE.barra = "rosario"; STATE.barraName = "Los de Rosario"; STATE.dignity += 20; STATE.style += 15; STATE.money -= 4000; STATE.alcohol += 10; showToast("Depa del centro de Rosario. Champagne de bienvenida. La llegada a Pronto! va a ser de otro nivel."); }
+                        action: () => { STATE.barra = "rosario"; STATE.barraName = "Los de Rosario"; STATE.dignity += 20; STATE.style += 15; STATE.money -= 4000; STATE.alcohol += 10; STATE.vaquita += 8000; showToast("Depa del centro de Rosario. Champagne de bienvenida. La barra puso $8.000 para la mesa VIP. Llegada de otro nivel."); }
                     },
                     {
                         title: isMale ? "La barra de Venado Tuerto (la ciudad grande)" : "Las de Venado Tuerto (energia pura)",
                         effect: "Casa de zona · Cerveza + Whisky · Ambiente cargado · +12 Energia +18% Alcohol +10 Onda",
-                        action: () => { STATE.barra = "venado"; STATE.barraName = "La barra de Venado"; STATE.energy += 12; STATE.alcohol += 18; STATE.vibes += 10; STATE.bladder += 10; showToast("Barra de Venado Tuerto. Ya arrancaron hace rato. La onda esta alta."); }
+                        action: () => { STATE.barra = "venado"; STATE.barraName = "La barra de Venado"; STATE.energy += 12; STATE.alcohol += 18; STATE.vibes += 10; STATE.bladder += 10; STATE.vaquita += 6000; showToast("Barra de Venado Tuerto. Ya arrancaron hace rato. Pusieron $6.000 para la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "Los pibes de Casilda (banda tranquila)" : "Las chicas de Casilda (copadas de siempre)",
                         effect: "Casa del barrio · Fernet + Vino · Relajado y conocido · +10 Dignidad +10 Energia +12% Alcohol",
-                        action: () => { STATE.barra = "casilda"; STATE.barraName = "Los de Casilda"; STATE.dignity += 10; STATE.energy += 10; STATE.alcohol += 12; STATE.bladder += 8; showToast("Previa en Casilda. Todo tranquilo, gente de confianza, el plan esta armado."); }
+                        action: () => { STATE.barra = "casilda"; STATE.barraName = "Los de Casilda"; STATE.dignity += 10; STATE.energy += 10; STATE.alcohol += 12; STATE.bladder += 8; STATE.vaquita += 5000; showToast("Previa en Casilda. Todo tranquilo, gente de confianza. Entre todos pusieron $5.000 para la mesa VIP."); }
                     },
                     {
                         title: isMale ? "La banda de Firmat (los de siempre)" : "La barra de Firmat (las de toda la vida)",
                         effect: "Quincho del barrio · Fernet compartido · Banda completa · +10 Energia +15% Alcohol +8 Onda",
-                        action: () => { STATE.barra = "firmat"; STATE.barraName = "La banda de Firmat"; STATE.energy += 10; STATE.alcohol += 15; STATE.vibes += 8; STATE.bladder += 8; showToast("Quincho de Firmat. Fernet de litro, musica y toda la banda. La noche arranco."); }
+                        action: () => { STATE.barra = "firmat"; STATE.barraName = "La banda de Firmat"; STATE.energy += 10; STATE.alcohol += 15; STATE.vibes += 8; STATE.bladder += 8; STATE.vaquita += 4500; showToast("Quincho de Firmat. Fernet de litro, musica y toda la banda. $4.500 a la vaquita del VIP."); }
                     },                    {
                         title: isMale ? "Los pibes de Villada (modo bestia)" : "Las de Villada (a full desde el arranque)",
                         effect: "Quincho campo · Cerveza sin parar · Nivel bestia · +15 Energia +25% Alcohol -12 Dignidad",
-                        action: () => { STATE.barra = "villada"; STATE.barraName = "Los de Villada"; STATE.energy += 15; STATE.alcohol += 25; STATE.vibes += 18; STATE.dignity -= 12; STATE.bladder += 15; showToast("Quincho de Villada. Cerveza en canon, musica a full. Vas a llegar a Pronto! encendido."); }
+                        action: () => { STATE.barra = "villada"; STATE.barraName = "Los de Villada"; STATE.energy += 15; STATE.alcohol += 25; STATE.vibes += 18; STATE.dignity -= 12; STATE.bladder += 15; STATE.vaquita += 4000; showToast("Quincho de Villada. Cerveza en canon, musica a full. $4.000 a la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "La barra de Alcorta (los tranquilos)" : "Las chicas de Alcorta (vino y charla)",
                         effect: "Casa familiar · Vino + Fernet · Ambiente tranquilo · +12 Dignidad +8 Energia +10% Alcohol",
-                        action: () => { STATE.barra = "alcorta"; STATE.barraName = "Los de Alcorta"; STATE.dignity += 12; STATE.energy += 8; STATE.alcohol += 10; showToast("Previa en Alcorta. Vino, charla tranquila y llegada impecable a Pronto!."); }
+                        action: () => { STATE.barra = "alcorta"; STATE.barraName = "Los de Alcorta"; STATE.dignity += 12; STATE.energy += 8; STATE.alcohol += 10; STATE.vaquita += 4000; showToast("Previa en Alcorta. Vino, charla tranquila. Entre todos pusieron $4.000 para la vaquita."); }
                     },
                     {
                         title: isMale ? "Los de Corral de Bustos (cuarteteros)" : "Las de Corral de Bustos (festivas)",
                         effect: "Quincho festivo · Cerveza + Cuarteto · Alta energia · +18 Energia +20% Alcohol +15 Onda",
-                        action: () => { STATE.barra = "corral"; STATE.barraName = "Los de Corral"; STATE.energy += 18; STATE.alcohol += 20; STATE.vibes += 15; STATE.bladder += 12; showToast("Quincho de Corral de Bustos. Cuarteto, cerveza y gente que sabe festejar."); }
+                        action: () => { STATE.barra = "corral"; STATE.barraName = "Los de Corral"; STATE.energy += 18; STATE.alcohol += 20; STATE.vibes += 15; STATE.bladder += 12; STATE.vaquita += 4500; showToast("Quincho de Corral de Bustos. Cuarteto, cerveza y gente que sabe festejar. $4.500 para el VIP."); }
                     },
                     {
                         title: isMale ? "La banda de Chabas (pibes del campo)" : "Las chicas de Chabas (a full)",
                         effect: "Patio con asado · Fernet + Cerveza · Campo puro · +14 Energia +20% Alcohol -8 Dignidad",
-                        action: () => { STATE.barra = "chabas"; STATE.barraName = "Los de Chabas"; STATE.energy += 14; STATE.alcohol += 20; STATE.vibes += 12; STATE.dignity -= 8; STATE.bladder += 12; showToast("Patio de Chabas. Asado, fernet y cerveza. El campo tiene otra energia."); }
+                        action: () => { STATE.barra = "chabas"; STATE.barraName = "Los de Chabas"; STATE.energy += 14; STATE.alcohol += 20; STATE.vibes += 12; STATE.dignity -= 8; STATE.bladder += 12; STATE.vaquita += 4000; showToast("Patio de Chabas. Asado, fernet y cerveza. $4.000 al fondo de la mesa VIP."); }
                     },
                     {
                         title: isMale ? "Los de Bombal (todos se conocen)" : "Las de Bombal (la barra unida)",
                         effect: "Casa de siempre · Fernet + Sidra · Muy unidos · +10 Energia +15% Alcohol +10 Onda",
-                        action: () => { STATE.barra = "bombal"; STATE.barraName = "Los de Bombal"; STATE.energy += 10; STATE.alcohol += 15; STATE.vibes += 10; STATE.bladder += 8; showToast("Previa en Bombal. Todos se conocen de siempre. La union del pueblo."); }
+                        action: () => { STATE.barra = "bombal"; STATE.barraName = "Los de Bombal"; STATE.energy += 10; STATE.alcohol += 15; STATE.vibes += 10; STATE.bladder += 8; STATE.vaquita += 4000; showToast("Previa en Bombal. Todos se conocen de siempre. $4.000 a la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "La barra de Acebal (los copados)" : "Las chicas de Acebal (copa de siempre)",
                         effect: "Patio barrio · Fernet + Pizza · Relajado · +10 Energia +12% Alcohol +8 Onda",
-                        action: () => { STATE.barra = "acebal"; STATE.barraName = "Los de Acebal"; STATE.energy += 10; STATE.alcohol += 12; STATE.vibes += 8; STATE.bladder += 8; showToast("Previa en Acebal. Pizza, fernet y la barra de siempre."); }
+                        action: () => { STATE.barra = "acebal"; STATE.barraName = "Los de Acebal"; STATE.energy += 10; STATE.alcohol += 12; STATE.vibes += 8; STATE.bladder += 8; STATE.vaquita += 4000; showToast("Previa en Acebal. Pizza, fernet y la barra de siempre. $4.000 para la mesa VIP."); }
                     },                    {
                         title: isMale ? "Los pibes de Bigand" : "Las chicas de Bigand",
                         effect: "Casa conocida · Fernet + Cerveza · Ambiente de pueblo · +10 Energia +15% Alcohol",
-                        action: () => { STATE.barra = "bigand"; STATE.barraName = "Los de Bigand"; STATE.energy += 10; STATE.alcohol += 15; STATE.bladder += 8; showToast("Previa en Bigand. La barra del pueblo completa para una noche en Pronto!."); }
+                        action: () => { STATE.barra = "bigand"; STATE.barraName = "Los de Bigand"; STATE.energy += 10; STATE.alcohol += 15; STATE.bladder += 8; STATE.vaquita += 3500; showToast("Previa en Bigand. La barra del pueblo completa. $3.500 a la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "La banda de Arequito (tranquilos pero van con todo)" : "Las chicas de Arequito",
                         effect: "Casa tranquila · Vino + Fernet · Ambiente copado · +10 Dignidad +8 Energia +10% Alcohol",
-                        action: () => { STATE.barra = "arequito"; STATE.barraName = "Los de Arequito"; STATE.dignity += 10; STATE.energy += 8; STATE.alcohol += 10; showToast("Previa tranquila en Arequito. Llegan bien parados a Pronto!."); }
+                        action: () => { STATE.barra = "arequito"; STATE.barraName = "Los de Arequito"; STATE.dignity += 10; STATE.energy += 8; STATE.alcohol += 10; STATE.vaquita += 4000; showToast("Previa tranquila en Arequito. Llegan bien parados. $4.000 para la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "Los de Sanford (barra fiel)" : "Las de Sanford (las de siempre)",
                         effect: "Patio de barrio · Fernet · Barra unida · +8 Energia +12% Alcohol +10 Onda",
-                        action: () => { STATE.barra = "sanford"; STATE.barraName = "Los de Sanford"; STATE.energy += 8; STATE.alcohol += 12; STATE.vibes += 10; STATE.bladder += 8; showToast("Barra de Sanford lista para la noche. Fernet y onda de pueblo."); }
+                        action: () => { STATE.barra = "sanford"; STATE.barraName = "Los de Sanford"; STATE.energy += 8; STATE.alcohol += 12; STATE.vibes += 10; STATE.bladder += 8; STATE.vaquita += 3500; showToast("Barra de Sanford lista para la noche. $3.500 a la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "Los pibes de Pujato" : "Las chicas de Pujato",
                         effect: "Casa familiar · Sidra + Fernet · Tranquilo · +8 Energia +10% Alcohol +8 Dignidad",
-                        action: () => { STATE.barra = "pujato"; STATE.barraName = "Los de Pujato"; STATE.energy += 8; STATE.alcohol += 10; STATE.dignity += 8; STATE.bladder += 6; showToast("Previa en Pujato. Sidra y fernet antes de cruzar a Pronto!."); }
+                        action: () => { STATE.barra = "pujato"; STATE.barraName = "Los de Pujato"; STATE.energy += 8; STATE.alcohol += 10; STATE.dignity += 8; STATE.bladder += 6; STATE.vaquita += 3500; showToast("Previa en Pujato. Sidra y fernet. $3.500 para la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "La barra de Fuentes (alegres por naturaleza)" : "Las de Fuentes (siempre de buen humor)",
                         effect: "Patio · Cerveza + Fernet · Energia alta · +12 Energia +15% Alcohol +10 Onda",
-                        action: () => { STATE.barra = "fuentes"; STATE.barraName = "Los de Fuentes"; STATE.energy += 12; STATE.alcohol += 15; STATE.vibes += 10; STATE.bladder += 8; showToast("Barra de Fuentes. La alegria del pueblo se siente desde la previa."); }
+                        action: () => { STATE.barra = "fuentes"; STATE.barraName = "Los de Fuentes"; STATE.energy += 12; STATE.alcohol += 15; STATE.vibes += 10; STATE.bladder += 8; STATE.vaquita += 4000; showToast("Barra de Fuentes. La alegria del pueblo se siente. $4.000 a la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "Los pibes de Hughes (barra de fierro)" : "Las chicas de Hughes (barra unida)",
                         effect: "Quincho · Cerveza · Muy unidos · +15 Energia +20% Alcohol +12 Onda",
-                        action: () => { STATE.barra = "hughes"; STATE.barraName = "Los de Hughes"; STATE.energy += 15; STATE.alcohol += 20; STATE.vibes += 12; STATE.dignity -= 5; STATE.bladder += 10; showToast("Barra de Hughes. Cerveza y union de pueblo. Van con todo a Pronto!."); }
+                        action: () => { STATE.barra = "hughes"; STATE.barraName = "Los de Hughes"; STATE.energy += 15; STATE.alcohol += 20; STATE.vibes += 12; STATE.dignity -= 5; STATE.bladder += 10; STATE.vaquita += 4500; showToast("Barra de Hughes. Cerveza y union de pueblo. $4.500 a la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "Los de Labordeboy (todos se conocen)" : "Las de Labordeboy (barra chica muy unida)",
                         effect: "Casa de siempre · Fernet + Sidra · Conocidos de toda la vida · +10 Energia +10% Alcohol +8 Dignidad",
-                        action: () => { STATE.barra = "labordeboy"; STATE.barraName = "Los de Labordeboy"; STATE.energy += 10; STATE.alcohol += 10; STATE.dignity += 8; STATE.bladder += 6; showToast("Previa en Labordeboy. Barra chica pero de confianza total."); }
+                        action: () => { STATE.barra = "labordeboy"; STATE.barraName = "Los de Labordeboy"; STATE.energy += 10; STATE.alcohol += 10; STATE.dignity += 8; STATE.bladder += 6; STATE.vaquita += 3500; showToast("Previa en Labordeboy. Barra chica pero de confianza total. $3.500 para la vaquita."); }
                     },
                     {
                         title: isMale ? "La barra de Villa Canias (copados)" : "Las chicas de Villa Canias",
                         effect: "Casa del barrio · Fernet + Cerveza · Onda positiva · +10 Energia +14% Alcohol +10 Onda",
-                        action: () => { STATE.barra = "villacanias"; STATE.barraName = "Los de Villa Cañas"; STATE.energy += 10; STATE.alcohol += 14; STATE.vibes += 10; STATE.bladder += 8; showToast("Previa en Villa Cañas. Buena onda, fernet y listos para Pronto!."); }
+                        action: () => { STATE.barra = "villacanias"; STATE.barraName = "Los de Villa Cañas"; STATE.energy += 10; STATE.alcohol += 14; STATE.vibes += 10; STATE.bladder += 8; STATE.vaquita += 4000; showToast("Previa en Villa Cañas. Buena onda, fernet. $4.000 a la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "Los de Melincue (relajados de la laguna)" : "Las de Melincue (tranquilas y copadas)",
                         effect: "Patio · Cerveza + Fernet · Ambiente relajado · +10 Energia +12% Alcohol +5 Onda +8 Dignidad",
-                        action: () => { STATE.barra = "melincue"; STATE.barraName = "Los de Melincue"; STATE.energy += 10; STATE.alcohol += 12; STATE.vibes += 5; STATE.dignity += 8; STATE.bladder += 8; showToast("Barra de Melincue. Llegaron relajados como la laguna. Listos para Pronto!."); }
+                        action: () => { STATE.barra = "melincue"; STATE.barraName = "Los de Melincue"; STATE.energy += 10; STATE.alcohol += 12; STATE.vibes += 5; STATE.dignity += 8; STATE.bladder += 8; STATE.vaquita += 3500; showToast("Barra de Melincue. Llegaron relajados. $3.500 para la vaquita del VIP."); }
                     },
                     {
                         title: isMale ? "La banda de Santa Teresa (tranquilos pero van)" : "Las chicas de Santa Teresa (copadas)",
                         effect: "Casa tranquila · Vino + Fernet · Ambiente tranquilo · +8 Dignidad +10 Energia +10% Alcohol",
-                        action: () => { STATE.barra = "santateresa"; STATE.barraName = "Los de Santa Teresa"; STATE.dignity += 8; STATE.energy += 10; STATE.alcohol += 10; showToast("Previa tranquila en Santa Teresa. Llegada impecable a Pronto!."); }
+                        action: () => { STATE.barra = "santateresa"; STATE.barraName = "Los de Santa Teresa"; STATE.dignity += 8; STATE.energy += 10; STATE.alcohol += 10; STATE.vaquita += 3500; showToast("Previa tranquila en Santa Teresa. $3.500 para la vaquita del VIP."); }
                     }
                 ];
                 for (let i = townPool.length - 1; i > 0; i--) {
@@ -1566,8 +1618,9 @@
     }
     function renderEventCard() {
         const evt = getCurrentEvent();
+        const zoneText = typeof evt.zone === "function" ? evt.zone() : evt.zone;
 
-        document.getElementById("card-zone").textContent = typeof evt.zone === "function" ? evt.zone() : evt.zone;
+        document.getElementById("card-zone").textContent = zoneText.toUpperCase().includes("PRONTO") ? zoneText : `${zoneText} · PRONTO!`;
         document.getElementById("card-turn").textContent = `${STATE.timeString} · T${STATE.turn}/${STATE.maxTurns}`;
         document.getElementById("card-emoji").textContent = typeof evt.emoji === "function" ? evt.emoji() : evt.emoji;
         document.getElementById("card-title").textContent = typeof evt.title === "function" ? evt.title() : evt.title;
@@ -1601,8 +1654,14 @@
             }
 
             btn.addEventListener("click", () => {
+                if (STATE.gameEnded || btn.disabled) return;
+                btn.disabled = true;
                 sfx.playClick();
-                c.action();
+                const shouldAdvance = c.action() !== false;
+                if (!shouldAdvance) {
+                    btn.disabled = false;
+                    return;
+                }
                 advanceTurn();
             });
 
@@ -1614,6 +1673,8 @@
     // 7. TURN ADVANCEMENT & INTERCONNECTED LOOP
     // --------------------------------------------------------------------------
     function advanceTurn() {
+        if (STATE.gameEnded) return;
+
         STATE.alcohol = Math.max(0, STATE.alcohol - 8);
         STATE.battery = Math.max(0, STATE.battery - 4);
         STATE.energy = Math.max(0, STATE.energy - 5);
@@ -1655,6 +1716,9 @@
     // 8. ENDGAME & VOUCHER REWARD DISPLAY
     // --------------------------------------------------------------------------
     function triggerEndGame(isVictory, reasonText) {
+        if (STATE.gameEnded) return;
+        STATE.gameEnded = true;
+
         updateUI();
 
         const modal = document.getElementById("modal-endgame");
@@ -1671,11 +1735,13 @@
         
         const completedCount = STATE.goals.filter(g => g.completed).length;
         document.getElementById("story-stat-goals").textContent = `${completedCount}/${STATE.goals.length}`;
+        STATE.lastScore = calculateFinalScore();
+        document.getElementById("story-score").textContent = STATE.lastScore.toString().padStart(4, "0");
 
-        // Track attempts and scale win probability
+        // Track attempts for telemetry; prize odds stay fixed at 10 winners per 2,000 players.
         const attempts = parseInt(localStorage.getItem("prontoAttempts") || "0");
         localStorage.setItem("prontoAttempts", (attempts + 1).toString());
-        const winProb = Math.min(0.025, 0.008 + attempts * 0.0005);
+        const winProb = PRIZE_WIN_PROBABILITY;
 
         if (isVictory && completedCount >= 3) {
             sfx.playVictory();
@@ -1689,7 +1755,7 @@
 
             document.getElementById("story-rank").textContent = rank;
             document.getElementById("story-headline").textContent =
-                `"Sobrevivio la noche en Pronto!, logro un ${STATE.crushProgress}% de conexion con ${STATE.crushName} y volvio a salvo!"`;
+                `"Sobrevivio la noche en Pronto!, metio ${STATE.lastScore} puntos arcade, logro un ${STATE.crushProgress}% de conexion con ${STATE.crushName} y volvio a salvo!"`;
 
             const wonPrize = Math.random() < winProb;
             const noPrizeBox = document.getElementById("no-prize-box");
@@ -1726,7 +1792,7 @@
                     const msg = noPrizeBox.querySelector(".no-prize-msg");
                     const sub = noPrizeBox.querySelector(".no-prize-sub");
                     if (msg) msg.textContent = "Completaste la noche pero el trago no salio esta vez.";
-                    if (sub) sub.textContent = `Solo ganan 10 de cada 1.000 jugadores. Cada intento suma un poco mas de chances. Intento #${attempts + 1} — seguila peleando!`;
+                    if (sub) sub.textContent = `Solo ganan ${PRIZE_WINNERS} de cada ${PRIZE_PLAYER_POOL} jugadores. Intento #${attempts + 1} en Pronto Arcade: seguila peleando!`;
                 }
                 onGameEnd();
             }
@@ -1737,7 +1803,7 @@
             subtitleEl.textContent = "Llegaste hasta el amanecer, pero no fue suficiente para ganarte el trago.";
             document.getElementById("story-rank").textContent = "😴 Sobreviviente";
             document.getElementById("story-headline").textContent =
-                `"${STATE.playerName} completo la noche en Pronto! pero le falto mas para ganarse el premio."`;
+                `"${STATE.playerName} completo la noche en Pronto! con ${STATE.lastScore} puntos, pero le falto mas para ganarse el premio."`;
             voucherBox.classList.add("hidden");
             const noPrizeBox = document.getElementById("no-prize-box");
             if (noPrizeBox) {
@@ -1745,7 +1811,7 @@
                 const msg = noPrizeBox.querySelector(".no-prize-msg");
                 const sub = noPrizeBox.querySelector(".no-prize-sub");
                 if (msg) msg.textContent = "Llegaste hasta las 7:30 AM pero necesitas al menos 3 objetivos para poder ganar el trago.";
-                if (sub) sub.textContent = `Intento #${attempts + 1}. Cada reintento suma chances. Solo ganan 10 de cada 1.000.`;
+                if (sub) sub.textContent = `Intento #${attempts + 1}. La chance del premio es fija: ${PRIZE_WINNERS} de cada ${PRIZE_PLAYER_POOL}.`;
             }
             onGameEnd();
         } else {
@@ -1754,7 +1820,7 @@
             titleEl.textContent = "GAME OVER";
             subtitleEl.textContent = reasonText;
             document.getElementById("story-rank").textContent = "💀 Derrota Nocturna";
-            document.getElementById("story-headline").textContent = `"La noche en Pronto fue demasiado descontrolada..."`;
+            document.getElementById("story-headline").textContent = `"La noche en Pronto fue demasiado descontrolada, pero dejo ${STATE.lastScore} puntos para la revancha arcade..."`;
             voucherBox.classList.add("hidden");
             onGameEnd();
         }
@@ -1791,6 +1857,11 @@
             }).catch(() => {
                 alert(`🎟️ Tu código de consumición es: ${code}`);
             });
+        });
+
+        document.getElementById("btn-share-score").addEventListener("click", () => {
+            sfx.playClick();
+            shareScoreToInstagram();
         });
 
         // WINNER FORM SUBMISSION TELEMETRY
@@ -2269,7 +2340,7 @@
 
         const badge = document.createElement("div");
         badge.className = "user-welcome-badge";
-        badge.innerHTML = `✅ <strong>${user.name}</strong> — Sesión activa | ${user.gamesPlayed} partidas jugadas`;
+        badge.innerHTML = `✅ <strong>${user.name}</strong> — Sesión activa`;
 
         const neonTitle = charModal.querySelector(".neon-title");
         if (neonTitle) neonTitle.parentNode.insertBefore(badge, neonTitle);
@@ -2288,7 +2359,7 @@
         document.getElementById("admin-total-users").textContent = users.length;
         document.getElementById("admin-today-users").textContent = todayUsers.length;
         document.getElementById("admin-total-winners").textContent = winners.length;
-        document.getElementById("admin-vouchers-left").textContent = Math.max(0, 30 - vouchersUsed);
+        document.getElementById("admin-vouchers-left").textContent = Math.max(0, DAILY_VOUCHER_QUOTA - vouchersUsed);
         document.getElementById("admin-stats-line").textContent =
             `Última actualización: ${new Date().toLocaleTimeString("es-AR")} | Base de datos local (localStorage)`;
 
